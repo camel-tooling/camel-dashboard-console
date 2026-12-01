@@ -11,16 +11,27 @@ import {
   Progress,
   ProgressVariant,
   Title,
+  Tooltip,
 } from '@patternfly/react-core';
 import { Table, Tbody } from '@patternfly/react-table';
 import { K8sResourceConditionStatus } from '@openshift-console/dynamic-plugin-sdk';
-import { OutlinedQuestionCircleIcon } from '@patternfly/react-icons';
+import {
+  CheckCircleIcon,
+  ExclamationTriangleIcon,
+  OutlinedQuestionCircleIcon,
+} from '@patternfly/react-icons';
 import { useTranslation } from 'react-i18next';
 import { CamelAppKind } from '../../types';
 import CamelAppHealth from '../camel-list-page/CamelAppHealth';
 import CamelAppLastMessage from '../CamelAppLastMessage';
 import { PopoverCamelHealth } from './CamelAppHealthPopover';
 import { formatDuration } from '../../date-utils';
+import {
+  getCondition,
+  getPressureCondition,
+  PRESSURE_CONDITION_TYPES,
+} from '../camel-list-page/camelAppAccessors';
+import { usePressureLabels } from '../camel-list-page/usePressureLabels';
 
 type CamelAppHealthCardProps = {
   obj: CamelAppKind;
@@ -50,32 +61,18 @@ const healthyCondition = (camelInt: CamelAppKind) => {
   return;
 };
 
-const memoryPressureCondition = (camelInt: CamelAppKind) => {
-  const conditions = camelInt.status?.conditions?.filter(
-    (condition) => condition.type == 'MemoryPressure',
-  );
-  if (conditions?.length > 0) {
-    return conditions[0];
-  }
-  return;
-};
-
-const cpuPressureCondition = (camelInt: CamelAppKind) => {
-  const conditions = camelInt.status?.conditions?.filter(
-    (condition) => condition.type == 'CPUPressure',
-  );
-  if (conditions?.length > 0) {
-    return conditions[0];
-  }
-  return;
-};
-
 const CamelAppHealthCard: React.FC<CamelAppHealthCardProps> = ({ obj: camelInt }) => {
   const { t } = useTranslation('plugin__camel-dashboard-console');
 
   const healthy = healthyCondition(camelInt);
-  const memoryPressure = memoryPressureCondition(camelInt);
-  const cpuPressure = cpuPressureCondition(camelInt);
+  const pressure = getPressureCondition(camelInt);
+  const { labels: pressureLabels, getPressureDetails } = usePressureLabels();
+  const pressures = PRESSURE_CONDITION_TYPES.map((type) => ({
+    type,
+    condition: getCondition(camelInt, type),
+    pressureLabel: pressureLabels[type]?.pressure ?? type,
+    okLabel: pressureLabels[type]?.ok ?? type,
+  })).filter((pressure) => pressure.condition);
   const healthStatus = camelInt.status?.sliExchangeSuccessRate?.status || '';
   const successPercentage = Number(camelInt.status?.sliExchangeSuccessRate?.successPercentage) || 0;
 
@@ -183,15 +180,37 @@ const CamelAppHealthCard: React.FC<CamelAppHealthCardProps> = ({ obj: camelInt }
           ) : (
             <></>
           )}
-          {(memoryPressure || cpuPressure) && (
+          {pressures.length > 0 && (
             <>
               <FlexItem>
                 <Divider />
               </FlexItem>
               <FlexItem>
-                <Title headingLevel="h4" size="md">
-                  {t('Resource Pressure')}
-                </Title>
+                <Flex
+                  alignItems={{ default: 'alignItemsCenter' }}
+                  spaceItems={{ default: 'spaceItemsSm' }}
+                >
+                  <FlexItem>
+                    <Title headingLevel="h4" size="md">
+                      {t('Resource Pressure')}
+                    </Title>
+                  </FlexItem>
+                  {pressure && (
+                    <FlexItem>
+                      {pressure.status === K8sResourceConditionStatus.True ? (
+                        <Tooltip content={getPressureDetails(camelInt) || pressure.message}>
+                          <Label color="orange" icon={<ExclamationTriangleIcon />} isCompact>
+                            {t('Pressure')}
+                          </Label>
+                        </Tooltip>
+                      ) : (
+                        <Label color="green" icon={<CheckCircleIcon />} isCompact>
+                          {t('No pressure')}
+                        </Label>
+                      )}
+                    </FlexItem>
+                  )}
+                </Flex>
               </FlexItem>
               <FlexItem>
                 <Flex
@@ -199,38 +218,16 @@ const CamelAppHealthCard: React.FC<CamelAppHealthCardProps> = ({ obj: camelInt }
                   spaceItems={{ default: 'spaceItemsSm' }}
                   flexWrap={{ default: 'wrap' }}
                 >
-                  {memoryPressure && (
-                    <FlexItem>
-                      <Label
-                        color={
-                          memoryPressure.status === K8sResourceConditionStatus.True
-                            ? 'orange'
-                            : 'green'
-                        }
-                        isCompact
-                      >
-                        {memoryPressure.status === K8sResourceConditionStatus.True
-                          ? t('Memory Pressure')
-                          : t('Memory OK')}
-                      </Label>
-                    </FlexItem>
-                  )}
-                  {cpuPressure && (
-                    <FlexItem>
-                      <Label
-                        color={
-                          cpuPressure.status === K8sResourceConditionStatus.True
-                            ? 'orange'
-                            : 'green'
-                        }
-                        isCompact
-                      >
-                        {cpuPressure.status === K8sResourceConditionStatus.True
-                          ? t('CPU Pressure')
-                          : t('CPU OK')}
-                      </Label>
-                    </FlexItem>
-                  )}
+                  {pressures.map(({ type, condition, pressureLabel, okLabel }) => {
+                    const underPressure = condition.status === K8sResourceConditionStatus.True;
+                    return (
+                      <FlexItem key={type}>
+                        <Label color={underPressure ? 'orange' : 'green'} isCompact>
+                          {underPressure ? pressureLabel : okLabel}
+                        </Label>
+                      </FlexItem>
+                    );
+                  })}
                 </Flex>
               </FlexItem>
             </>

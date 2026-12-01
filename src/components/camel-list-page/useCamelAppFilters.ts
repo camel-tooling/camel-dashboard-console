@@ -10,6 +10,7 @@ import {
   getHealthFilterValue,
   getRuntimeFilterValue,
   getUpgradeFilterValue,
+  getPressureFilterValue,
 } from './camelAppAccessors';
 import { getCamelVersions } from './camelAppVersion';
 
@@ -20,6 +21,7 @@ export type CamelFilters = {
   version: string[];
   status: string[];
   upgrade: string[];
+  pressure: string[];
 };
 
 export const initialFilters: CamelFilters = {
@@ -29,6 +31,7 @@ export const initialFilters: CamelFilters = {
   version: [],
   status: [],
   upgrade: [],
+  pressure: [],
 };
 
 export const useCamelAppFilters = (data: CamelAppKind[]) => {
@@ -64,6 +67,11 @@ export const useCamelAppFilters = (data: CamelAppKind[]) => {
 
   const upgradeFilterOptions = useMemo<DataViewFilterOption[]>(() => {
     const values = [...new Set(data.map((app) => getUpgradeFilterValue(app)))].sort();
+    return values.map((v) => ({ value: v, label: v }));
+  }, [data]);
+
+  const pressureFilterOptions = useMemo<DataViewFilterOption[]>(() => {
+    const values = [...new Set(data.map((app) => getPressureFilterValue(app)))].sort();
     return values.map((v) => ({ value: v, label: v }));
   }, [data]);
 
@@ -104,6 +112,13 @@ export const useCamelAppFilters = (data: CamelAppKind[]) => {
         placeholder: t('Filter by upgrade'),
         options: upgradeFilterOptions,
       }),
+      React.createElement(DataViewCheckboxFilter, {
+        key: 'pressure',
+        filterId: 'pressure',
+        title: t('Pressure'),
+        placeholder: t('Filter by pressure'),
+        options: pressureFilterOptions,
+      }),
     ],
     [
       t,
@@ -112,6 +127,7 @@ export const useCamelAppFilters = (data: CamelAppKind[]) => {
       versionFilterOptions,
       statusFilterOptions,
       upgradeFilterOptions,
+      pressureFilterOptions,
     ],
   );
 
@@ -135,6 +151,10 @@ export const useCamelAppFilters = (data: CamelAppKind[]) => {
     if (filters.upgrade.length > 0) {
       const upgradeValue = getUpgradeFilterValue(resource);
       if (!filters.upgrade.includes(upgradeValue)) return false;
+    }
+    if (filters.pressure.length > 0) {
+      const pressureValue = getPressureFilterValue(resource);
+      if (!filters.pressure.includes(pressureValue)) return false;
     }
     return true;
   }, []);
