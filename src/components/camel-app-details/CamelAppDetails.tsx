@@ -28,36 +28,19 @@ import { camelMonitorGVK } from '../../const';
 import CamelAppStatusPod from './CamelAppStatusPod';
 import CamelAppHealthCard from './CamelAppHealthCard';
 import CamelAppPodsSummary from './CamelAppPodsSummary';
+import { getCondition, getUpgradeAvailableCondition } from '../camel-list-page/camelAppAccessors';
 
 type CamelAppDetailsProps = {
   obj: CamelAppKind;
 };
 
-const monitoredCondition = (camelInt: CamelAppKind) => {
-  const monitoredConditions = camelInt.status?.conditions?.filter(
-    (contidition) => contidition.type == 'Monitored',
-  );
-  if (monitoredConditions?.length > 0) {
-    return monitoredConditions[0];
-  }
-  return;
-};
-
-const upgradeAvailableCondition = (camelInt: CamelAppKind) => {
-  const conditions = camelInt.status?.conditions?.filter(
-    (condition) => condition.type === 'UpgradeAvailable',
-  );
-  if (conditions?.length > 0) {
-    return conditions[0];
-  }
-  return;
-};
-
 const CamelAppDetails: React.FC<CamelAppDetailsProps> = ({ obj: camelInt }) => {
   const { t } = useTranslation('plugin__camel-dashboard-console');
 
-  const monitored = monitoredCondition(camelInt);
-  const upgradeAvailable = upgradeAvailableCondition(camelInt);
+  // operator 1.0.x reports metrics availability through the former 'Monitored' condition
+  const metricsAvailable =
+    getCondition(camelInt, 'MetricsAvailable') ?? getCondition(camelInt, 'Monitored');
+  const upgradeAvailable = getUpgradeAvailableCondition(camelInt);
 
   return (
     <>
@@ -97,16 +80,16 @@ const CamelAppDetails: React.FC<CamelAppDetailsProps> = ({ obj: camelInt }) => {
                     </DescriptionListDescription>
                   </DescriptionListGroup>
                   <DescriptionListGroup>
-                    <DescriptionListTerm>{t('Monitored')}:</DescriptionListTerm>
+                    <DescriptionListTerm>{t('Metrics')}:</DescriptionListTerm>
                     <DescriptionListDescription>
-                      {monitored && monitored?.status == K8sResourceConditionStatus.True ? (
+                      {metricsAvailable?.status === K8sResourceConditionStatus.True ? (
                         <Label color="green" icon={<GreenCheckCircleIcon />} isCompact>
-                          {t('Monitored')}
+                          {t('Available')}
                         </Label>
                       ) : (
                         <Label color="orange" icon={<YellowExclamationTriangleIcon />} isCompact>
-                          {t('Not Monitored')}
-                          {monitored?.message && ` - ${monitored.message}`}
+                          {t('Not available')}
+                          {metricsAvailable?.message && ` - ${metricsAvailable.message}`}
                         </Label>
                       )}
                     </DescriptionListDescription>
