@@ -6,6 +6,7 @@ import { Label, Tooltip } from '@patternfly/react-core';
 import {
   ArrowCircleUpIcon,
   CheckCircleIcon,
+  ExclamationTriangleIcon,
   MinusIcon,
   UnknownIcon,
 } from '@patternfly/react-icons';
@@ -21,12 +22,15 @@ import {
   getRuntimeProvider,
   getCamelHealth,
   getUpgradeAvailableCondition,
+  getPressureCondition,
 } from './camelAppAccessors';
 import { getCamelVersionAsString } from './camelAppVersion';
 import { getLastMessageTimestamp } from './lastMessage';
+import { usePressureLabels } from './usePressureLabels';
 
 export const useCamelAppRows = () => {
   const { t } = useTranslation('plugin__camel-dashboard-console');
+  const { getPressureDetails } = usePressureLabels();
 
   return useCallback(
     (
@@ -36,6 +40,7 @@ export const useCamelAppRows = () => {
       return data.map((obj) => {
         const lastMessageDate = getLastMessageTimestamp(obj);
         const upgradeCondition = getUpgradeAvailableCondition(obj);
+        const pressureCondition = getPressureCondition(obj);
 
         const rowCells: Record<string, { cell: React.ReactNode; props?: Record<string, unknown> }> =
           {
@@ -73,6 +78,24 @@ export const useCamelAppRows = () => {
             },
             health: {
               cell: <CamelAppHealth health={getCamelHealth(obj)} />,
+            },
+            pressure: {
+              cell:
+                pressureCondition?.status === K8sResourceConditionStatus.True ? (
+                  <Tooltip content={getPressureDetails(obj) || pressureCondition.message}>
+                    <Label color="orange" icon={<ExclamationTriangleIcon />} isCompact>
+                      {t('Pressure')}
+                    </Label>
+                  </Tooltip>
+                ) : pressureCondition?.status === K8sResourceConditionStatus.False ? (
+                  <Label color="green" icon={<CheckCircleIcon />} isCompact>
+                    {t('No pressure')}
+                  </Label>
+                ) : (
+                  <Label color="grey" icon={<UnknownIcon />} isCompact>
+                    {t('Unknown')}
+                  </Label>
+                ),
             },
             runtime: {
               cell: getRuntimeProvider(obj) || (
@@ -118,6 +141,6 @@ export const useCamelAppRows = () => {
         }));
       });
     },
-    [t],
+    [t, getPressureDetails],
   );
 };

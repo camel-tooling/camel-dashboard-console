@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { SortByDirection } from '@patternfly/react-table';
 import { CamelAppKind } from '../../types';
 import { CamelDataViewColumn, nameColumnProps } from './CamelDataView';
-import { getUpgradeFilterValue } from './camelAppAccessors';
+import { getPressureFilterValue, getUpgradeFilterValue } from './camelAppAccessors';
 import { sortResourceByCamelVersion } from './camelAppVersion';
 import { sortResourceByLastMessage } from './lastMessage';
 
@@ -21,6 +21,15 @@ export const useCamelAppColumns = (showNamespace: boolean) => {
         title: t('Camel Health'),
         id: 'health',
         sortFunction: 'status.sliExchangeSuccessRate.status',
+      },
+      {
+        title: t('Pressure'),
+        id: 'pressure',
+        sortFunction: (data: CamelAppKind[], direction: SortByDirection) =>
+          [...data].sort((a, b) => {
+            const result = getPressureFilterValue(a).localeCompare(getPressureFilterValue(b));
+            return direction === SortByDirection.asc ? result : -result;
+          }),
       },
       {
         title: t('Runtime Provider'),
