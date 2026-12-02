@@ -162,7 +162,15 @@ export const CamelDataView = <TData, TFilters extends BaseFilters>({
           title,
           sortFunction,
           props: headerProps,
-          cell: <span>{title}</span>,
+          cell: (
+            <span
+              // PF's SortColumn shows a tooltip on focus when the header text is truncated;
+              // the re-render between mousedown and mouseup swallows the first click.
+              onMouseDown={sortFunction ? (event) => event.preventDefault() : undefined}
+            >
+              {title}
+            </span>
+          ),
         };
       }),
     [columns],
