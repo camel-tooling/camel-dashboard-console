@@ -29,7 +29,7 @@ const CamelAppList: React.FC = () => {
   const namespace = activeNamespace === ALL_NAMESPACES_KEY ? '' : activeNamespace;
   const showNamespace = !namespace;
 
-  const columns = useCamelAppColumns(showNamespace);
+  const { columns, resetAllColumnWidths } = useCamelAppColumns(showNamespace);
   const { CamelApps, loaded, error } = useCamelAppList(namespace);
   const { additionalFilterNodes, matchesAdditionalFilters } = useCamelAppFilters(CamelApps);
   const getDataViewRows = useCamelAppRows();
@@ -88,6 +88,8 @@ const CamelAppList: React.FC = () => {
                   filterRef={filterRef}
                   additionalFilterNodes={additionalFilterNodes}
                   matchesAdditionalFilters={matchesAdditionalFilters}
+                  isResizable
+                  resetAllColumnWidths={resetAllColumnWidths}
                 />
               )}
             </div>
