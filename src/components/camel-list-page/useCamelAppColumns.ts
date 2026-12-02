@@ -4,12 +4,21 @@ import { SortByDirection } from '@patternfly/react-table';
 import { CamelAppKind } from '../../types';
 import { CamelDataViewColumn, nameColumnProps } from './CamelDataView';
 import {
+  getCamelHealth,
   getPressureFilterValue,
   getRuntimeProvider,
   getUpgradeFilterValue,
 } from './camelAppAccessors';
+import { HealthStatus, getHealthStatus } from './camel-health-utils';
 import { sortResourceByCamelVersion } from './camelAppVersion';
 import { sortResourceByLastMessage } from './lastMessage';
+
+const HEALTH_SORT_ORDER = [
+  HealthStatus.CRITICAL,
+  HealthStatus.DEGRADED,
+  HealthStatus.HEALTHY,
+  HealthStatus.UNKNOWN,
+];
 
 export const useCamelAppColumns = (showNamespace: boolean) => {
   const { t } = useTranslation('plugin__camel-dashboard-console');
@@ -24,7 +33,13 @@ export const useCamelAppColumns = (showNamespace: boolean) => {
       {
         title: t('Camel Health'),
         id: 'health',
-        sortFunction: 'status.sliExchangeSuccessRate.status',
+        sortFunction: (data: CamelAppKind[], direction: SortByDirection) =>
+          [...data].sort((a, b) => {
+            const result =
+              HEALTH_SORT_ORDER.indexOf(getHealthStatus(getCamelHealth(a))) -
+              HEALTH_SORT_ORDER.indexOf(getHealthStatus(getCamelHealth(b)));
+            return direction === SortByDirection.asc ? result : -result;
+          }),
       },
       {
         title: t('Pressure'),

@@ -65,15 +65,18 @@ export const nameCellProps = {
   hasRightBorder: true,
 };
 
+const toSortableValue = (value: unknown): string | number =>
+  typeof value === 'number' ? value : value == null ? '' : String(value);
+
 const sortByValue =
   <TData,>(direction: SortByDirection, getter: (obj: TData) => unknown) =>
   (a: TData, b: TData) => {
-    const aVal = getter(a);
-    const bVal = getter(b);
+    const aVal = toSortableValue(getter(a));
+    const bVal = toSortableValue(getter(b));
     const result =
-      typeof aVal === 'string' && typeof bVal === 'string'
-        ? aVal.localeCompare(bVal)
-        : (aVal as number) - (bVal as number);
+      typeof aVal === 'number' && typeof bVal === 'number'
+        ? aVal - bVal
+        : String(aVal).localeCompare(String(bVal));
     return direction === SortByDirection.asc ? result : -result;
   };
 
