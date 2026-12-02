@@ -1,8 +1,12 @@
 import * as React from 'react';
-import { useMemo, useRef, useEffect } from 'react';
+import { useCallback, useMemo, useRef, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { SkeletonTableBody } from '@patternfly/react-component-groups';
-import { Bullseye, Pagination, PaginationVariant } from '@patternfly/react-core';
+import {
+  ResponsiveAction,
+  ResponsiveActions,
+  SkeletonTableBody,
+} from '@patternfly/react-component-groups';
+import { Bullseye, Pagination, PaginationVariant, Tooltip } from '@patternfly/react-core';
 import {
   DataView,
   DataViewFilters,
@@ -11,6 +15,8 @@ import {
   DataViewTextFilter,
   DataViewToolbar,
 } from '@patternfly/react-data-view';
+import type { DataViewThResizableProps } from '@patternfly/react-data-view';
+import { UndoIcon } from '@patternfly/react-icons';
 import { useDataViewFilters, useDataViewPagination } from '@patternfly/react-data-view';
 import { InnerScrollContainer, SortByDirection, Tbody, Td, Tr } from '@patternfly/react-table';
 import type { ThProps } from '@patternfly/react-table';
@@ -23,6 +29,7 @@ export type CamelDataViewColumn<TData> = {
   title: string;
   sortFunction?: string | ((data: TData[], direction: SortByDirection) => TData[]);
   props?: ThProps;
+  resizableProps?: DataViewThResizableProps;
 };
 
 export type CamelDataViewTd = {
@@ -51,6 +58,8 @@ type CamelDataViewProps<TData, TFilters extends BaseFilters> = {
   additionalFilterNodes?: React.ReactNode[];
   matchesAdditionalFilters?: (obj: TData, filters: TFilters) => boolean;
   getObjectName?: (obj: TData) => string;
+  isResizable?: boolean;
+  resetAllColumnWidths?: () => void;
 };
 
 export const nameColumnProps = {
@@ -95,9 +104,17 @@ export const CamelDataView = <TData, TFilters extends BaseFilters>({
   additionalFilterNodes,
   matchesAdditionalFilters,
   getObjectName = defaultGetName,
+  isResizable,
+  resetAllColumnWidths,
 }: CamelDataViewProps<TData, TFilters>) => {
   const { t } = useTranslation('plugin__camel-dashboard-console');
   const [searchParams, setSearchParams] = useSearchParams();
+  const [tableKey, setTableKey] = useState(0);
+
+  const handleResetColumnWidths = useCallback(() => {
+    resetAllColumnWidths?.();
+    setTableKey((key) => key + 1);
+  }, [resetAllColumnWidths]);
 
   const { filters, onSetFilters, clearAllFilters } = useDataViewFilters<TFilters>({
     initialFilters,
@@ -143,7 +160,7 @@ export const CamelDataView = <TData, TFilters extends BaseFilters>({
 
   const dataViewColumns = useMemo(
     () =>
-      columns.map(({ id, title, sortFunction, props: columnProps }, index) => {
+      columns.map(({ id, title, sortFunction, props: columnProps, resizableProps }, index) => {
         const headerProps: ThProps = { dataLabel: title, ...columnProps };
 
         if (sortFunction) {
@@ -162,6 +179,7 @@ export const CamelDataView = <TData, TFilters extends BaseFilters>({
           title,
           sortFunction,
           props: headerProps,
+          resizableProps: isResizable ? resizableProps : undefined,
           cell: (
             <span
               // PF's SortColumn shows a tooltip on focus when the header text is truncated;
@@ -173,7 +191,7 @@ export const CamelDataView = <TData, TFilters extends BaseFilters>({
           ),
         };
       }),
-    [columns],
+    [columns, isResizable],
   );
 
   const { sortBy, onSort } = useCamelDataViewSort<TData>({ columns: dataViewColumns });
@@ -295,6 +313,24 @@ export const CamelDataView = <TData, TFilters extends BaseFilters>({
           </DataViewFilters>
         }
         clearAllFilters={clearAllFilters}
+        actions={
+          isResizable &&
+          resetAllColumnWidths && (
+            <ResponsiveActions breakpoint="lg">
+              <ResponsiveAction
+                isPersistent
+                variant="plain"
+                onClick={handleResetColumnWidths}
+                aria-label={t('Reset column widths')}
+                data-test="reset-column-widths"
+              >
+                <Tooltip content={t('Reset column widths')} trigger="mouseenter">
+                  <UndoIcon />
+                </Tooltip>
+              </ResponsiveAction>
+            </ResponsiveActions>
+          )
+        }
         pagination={
           <Pagination
             itemCount={filteredData.length}
@@ -306,11 +342,13 @@ export const CamelDataView = <TData, TFilters extends BaseFilters>({
       />
       <InnerScrollContainer>
         <DataViewTable
+          key={tableKey}
           aria-label={t('{{label}} table', { label })}
           columns={columnsWithSort}
           rows={dataViewRows}
           bodyStates={{ empty: bodyEmpty, loading: bodyLoading }}
           gridBreakPoint=""
+          isResizable={isResizable}
         />
       </InnerScrollContainer>
       <Pagination

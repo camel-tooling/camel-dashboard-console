@@ -12,6 +12,7 @@ import {
 import { HealthStatus, getHealthStatus } from './camel-health-utils';
 import { sortResourceByCamelVersion } from './camelAppVersion';
 import { sortResourceByLastMessage } from './lastMessage';
+import { useColumnWidthSettings } from './useColumnWidthSettings';
 
 const HEALTH_SORT_ORDER = [
   HealthStatus.CRITICAL,
@@ -22,17 +23,37 @@ const HEALTH_SORT_ORDER = [
 
 export const useCamelAppColumns = (showNamespace: boolean) => {
   const { t } = useTranslation('plugin__camel-dashboard-console');
+  const { getResizableProps, resetAllColumnWidths } = useColumnWidthSettings();
 
-  return useMemo<CamelDataViewColumn<CamelAppKind>[]>(
+  const columns = useMemo<CamelDataViewColumn<CamelAppKind>[]>(
     () => [
-      { title: t('Name'), id: 'name', sortFunction: 'metadata.name', props: nameColumnProps },
+      {
+        title: t('Name'),
+        id: 'name',
+        sortFunction: 'metadata.name',
+        props: nameColumnProps,
+        resizableProps: getResizableProps('name', t('Name')),
+      },
       ...(showNamespace
-        ? [{ title: t('Namespace'), id: 'namespace', sortFunction: 'metadata.namespace' }]
+        ? [
+            {
+              title: t('Namespace'),
+              id: 'namespace',
+              sortFunction: 'metadata.namespace',
+              resizableProps: getResizableProps('namespace', t('Namespace')),
+            },
+          ]
         : []),
-      { title: t('Status'), id: 'status', sortFunction: 'status.phase' },
+      {
+        title: t('Status'),
+        id: 'status',
+        sortFunction: 'status.phase',
+        resizableProps: getResizableProps('status', t('Status')),
+      },
       {
         title: t('Camel Health'),
         id: 'health',
+        resizableProps: getResizableProps('health', t('Camel Health')),
         sortFunction: (data: CamelAppKind[], direction: SortByDirection) =>
           [...data].sort((a, b) => {
             const result =
@@ -44,6 +65,7 @@ export const useCamelAppColumns = (showNamespace: boolean) => {
       {
         title: t('Pressure'),
         id: 'pressure',
+        resizableProps: getResizableProps('pressure', t('Pressure')),
         sortFunction: (data: CamelAppKind[], direction: SortByDirection) =>
           [...data].sort((a, b) => {
             const result = getPressureFilterValue(a).localeCompare(getPressureFilterValue(b));
@@ -53,6 +75,7 @@ export const useCamelAppColumns = (showNamespace: boolean) => {
       {
         title: t('Runtime Provider'),
         id: 'runtime',
+        resizableProps: getResizableProps('runtime', t('Runtime Provider')),
         sortFunction: (data: CamelAppKind[], direction: SortByDirection) =>
           [...data].sort((a, b) => {
             const result = getRuntimeProvider(a).localeCompare(getRuntimeProvider(b));
@@ -62,12 +85,14 @@ export const useCamelAppColumns = (showNamespace: boolean) => {
       {
         title: t('Camel Version'),
         id: 'camel',
+        resizableProps: getResizableProps('camel', t('Camel Version')),
         sortFunction: (data: CamelAppKind[], direction: SortByDirection) =>
           [...data].sort(sortResourceByCamelVersion(direction)),
       },
       {
         title: t('Upgrade'),
         id: 'upgrade',
+        resizableProps: getResizableProps('upgrade', t('Upgrade')),
         sortFunction: (data: CamelAppKind[], direction: SortByDirection) =>
           [...data].sort((a, b) => {
             const result = getUpgradeFilterValue(a).localeCompare(getUpgradeFilterValue(b));
@@ -77,10 +102,13 @@ export const useCamelAppColumns = (showNamespace: boolean) => {
       {
         title: t('Time since the last message'),
         id: 'lastmessage',
+        resizableProps: getResizableProps('lastmessage', t('Time since the last message')),
         sortFunction: (data: CamelAppKind[], direction: SortByDirection) =>
           [...data].sort(sortResourceByLastMessage(direction)),
       },
     ],
-    [t, showNamespace],
+    [t, showNamespace, getResizableProps],
   );
+
+  return { columns, resetAllColumnWidths };
 };
